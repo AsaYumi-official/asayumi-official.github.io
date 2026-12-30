@@ -1,101 +1,42 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
+import Member from "../components/Member.astro";
 import profile from "../data/profile.json";
-
-const basePath = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-const url = (href: string) => `${basePath}${href.replace(/^\//, "")}`;
-const asset = (href: string) => href.startsWith("http") ? href : `${basePath}${href.replace(/^\//, "")}`;
-const noBreakWords = ["メンデルスゾーン", "バリトンソロ", "ミュージカル", "レコーディング"];
-const noBreakPattern = new RegExp(`(${noBreakWords.join("|")})`, "g");
-const profileTextParts = (text: string) =>
-  text.split(noBreakPattern).map((part) => ({
-    text: part,
-    keep: noBreakWords.includes(part),
-  }));
-const mobileLineMap: Record<string, string[]> = {
-  "片倉 旭|シューベルトを中心とするドイツリートの研究と演奏活動に取り組むほか、ベートーヴェン《交響曲第九番》、メンデルスゾーン《エリヤ》、マーラー《さすらう若人の歌》などバリトンソロを務める。": [
-    "シューベルトを中心とするドイツリートの研究と",
-    "演奏活動に取り組むほか、",
-    "ベートーヴェン《交響曲第九番》、メンデルスゾーン《エリヤ》、",
-    "マーラー《さすらう若人の歌》など",
-    "バリトンソロを務める。",
-  ],
-  "片倉 旭|オペラでは木下牧子《陰陽師》、フィリップ・グラス《恐るべき子供たち》など、現代作品に積極的に出演している。趣味はゲーム。": [
-    "オペラでは木下牧子《陰陽師》、",
-    "フィリップ・グラス《恐るべき子供たち》など、",
-    "現代作品に積極的に出演している。趣味はゲーム。",
-  ],
-  "朝光 ゆみ|クラシックだけでなくポップスやミュージカル、映画音楽などもレパートリーに持ち、アニメ・ゲームの歌入り劇伴レコーディングやコンサートにも多数参加。": [
-    "クラシックだけでなくポップスやミュージカル、映画音楽などもレパートリーに持ち、",
-    "アニメ・ゲームの歌入り劇伴レコーディングや",
-    "コンサートにも多数参加。",
-  ],
-};
-const normalizeProfileText = (text: string) => text.replace(/\n/g, "");
-const mobileLinesFor = (memberName: string, paragraph: string) =>
-  mobileLineMap[`${memberName}|${normalizeProfileText(paragraph)}`];
+import { edgeWave, NEXT_PHASE } from "../lib/waves";
+const [left, right] = profile.gallery;
+const wave = { viewBox: "0 0 1440 90", preserveAspectRatio: "none", "aria-hidden": "true" as const };
 ---
-
-<BaseLayout title="Profile | あさゆみ" description="片倉旭、朝光ゆみによる声楽家夫婦デュオ「あさゆみ」のプロフィール。">
-  <section class="section">
-    <div class="section-inner">
-      <p class="section-kicker">Profile</p>
-      <h1 class="section-title">プロフィール</h1>
-      <p class="section-lead">{profile.intro}</p>
-    </div>
-  </section>
-
-  <section class="section band profile-section">
-    <div class="section-inner">
-      <div class="profile-list">
-        {profile.members.map((member) => (
-          <article class="profile-member">
-            <figure>
-              <img src={asset(member.image)} alt={member.imageAlt} loading="lazy" onerror="this.style.display='none'" />
-            </figure>
-            <div>
-              <p class="voice-label">{member.voice}</p>
-              <h2>{member.name}</h2>
-              <p class="name-reading">
-                <span>{member.kana}</span>
-                <span>{member.roman}</span>
-              </p>
-              <div class="prose">
-                {member.body.map((paragraph) => (
-                  <p>
-                    {mobileLinesFor(member.name, paragraph)?.map((line) => (
-                      <span class="profile-mobile-line">
-                        {profileTextParts(line).map((part) => (
-                          part.keep ? <span class="profile-no-break">{part.text}</span> : part.text
-                        ))}
-                      </span>
-                    )) || profileTextParts(paragraph).map((part) => (
-                      part.keep ? <span class="profile-no-break">{part.text}</span> : part.text
-                    ))}
-                  </p>
-                ))}
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div class="profile-gallery">
-        {profile.gallery.map((item, index) => (
-          <figure class:list={["profile-gallery-card", index === 0 ? "profile-gallery-left" : "profile-gallery-right"]}>
-            <img src={asset(item.image)} alt={item.imageAlt} loading="lazy" onerror="this.style.display='none'" />
-          </figure>
-        ))}
+<BaseLayout page="profile" sky="morning" title="Profile | あさゆみ" description="片倉旭、朝光ゆみによる声楽家夫婦デュオ「あさゆみ」のプロフィール。">
+  <section class="pf" data-sky="morning">
+    <div class="wrap">
+      <h1>プロフィール</h1>
+      <div class="pfd"><i data-sun="sun"></i><img src="/images/duo.webp" alt="ドレス姿の朝光ゆみとタキシード姿の片倉旭" width="1100" height="1467" fetchpriority="high" /></div>
+      <div class="pft">
+        <svg class="edge" {...wave} set:html={edgeWave("#fee6d3", "#8fd6cb")} />
+        <h2>あさゆみ</h2>
+        {profile.duo.map((text) => <p>{text}</p>)}
       </div>
     </div>
   </section>
-
-  <section class="section">
-    <div class="section-inner narrow centered-copy">
-      <p>「あさゆみ」としての活動実績は Worksページをご覧ください。各種お問い合わせはこちらからお送りください。</p>
-      <div class="button-row centered">
-        <a class="button secondary" href={url("/works/")}>Worksページ</a>
-        <a class="button primary" href={url("/contact/")}>Contactページ</a>
-      </div>
+  <div class="two tp">
+    <div class="te y"><svg class="edge" {...wave} set:html={edgeWave("#f7bfd4", "#e79ab5")} /></div>
+    <div class="te a"><svg class="edge" {...wave} set:html={edgeWave("#07244c", "#8fd6cb", NEXT_PHASE)} /></div>
+    <Member id="yumi" />
+    <Member id="asahi" />
+  </div>
+  <section class="gl" data-sky="sunny">
+    <i data-sun="sun"></i>
+    <div class="wrap">
+      <figure class="g1 rv"><img src={left.image} alt={left.imageAlt} width="1100" height="1650" loading="lazy" /></figure>
+      <figure class="g2 rv"><img src={right.image} alt={right.imageAlt} width="1400" height="1050" loading="lazy" /></figure>
+    </div>
+  </section>
+  <section class="pe" data-sky="morning">
+    <i data-sun="sun"></i>
+    <div class="wrap">
+      <p>「あさゆみ」としての活動実績はこちらをご覧ください。<br />各種お問い合わせはこちらからお送りください。</p>
+      <div class="bt"><Button kind="btn w" href="/works/">活動実績</Button><Button href="/request/">演奏のご依頼</Button></div>
     </div>
   </section>
 </BaseLayout>

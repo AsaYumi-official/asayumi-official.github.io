@@ -1,28 +1,11 @@
 ---
+// SNSのアイコン。icon は youtube・instagram・tiktok・x
 const { label, href, icon } = Astro.props;
+const shapes: Record<string, string> = {
+  youtube: '<path d="M22.5 7.2a2.8 2.8 0 0 0-2-2C18.8 4.7 12 4.7 12 4.7s-6.8 0-8.5.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1 12a29 29 0 0 0 .5 4.8 2.8 2.8 0 0 0 2 2c1.7.5 8.5.5 8.5.5s6.8 0 8.5-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 23 12a29 29 0 0 0-.5-4.8ZM9.8 15.3V8.7l5.7 3.3Z"/>',
+  instagram: '<path fill-rule="evenodd" d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.3-3.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"/>',
+  tiktok: '<path d="M16 2c.3 2.6 1.8 4.3 4.3 4.5v3.2c-1.6.1-3-.4-4.3-1.2v6.3a6.2 6.2 0 1 1-5.3-6.1v3.4a2.9 2.9 0 1 0 2 2.7V2Z"/>',
+  x: '<path d="M17.7 3h3.3l-7.2 8.2L22.3 21h-6.6l-5.2-6.3L4.6 21H1.3L9 12.2.9 3h6.8l4.7 5.8Zm-1.2 16h1.8L6.8 4.9H4.8Z"/>',
+};
 ---
-
-<a class="social-button" href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
-  {icon === "youtube" && (
-    <svg class="fill-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M21.2 7.8a3.1 3.1 0 0 0-2.2-2.2C17 5.1 12 5.1 12 5.1s-5 0-7 .5a3.1 3.1 0 0 0-2.2 2.2 32 32 0 0 0-.5 4.2 32 32 0 0 0 .5 4.2A3.1 3.1 0 0 0 5 18.4c2 .5 7 .5 7 .5s5 0 7-.5a3.1 3.1 0 0 0 2.2-2.2 32 32 0 0 0 .5-4.2 32 32 0 0 0-.5-4.2ZM10.1 15.1V8.9l5.4 3.1-5.4 3.1Z" />
-    </svg>
-  )}
-  {icon === "instagram" && (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="5" y="5" width="14" height="14" rx="4" ry="4" />
-      <circle cx="12" cy="12" r="3.2" />
-      <circle cx="16.5" cy="7.7" r="0.9" />
-    </svg>
-  )}
-  {icon === "tiktok" && (
-    <svg class="fill-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M14 4v10.2a4.1 4.1 0 1 1-3.5-4.1v2.7a1.5 1.5 0 1 0 1 1.4V4h2.5c.4 2.3 1.8 3.7 4 4v2.6a6.8 6.8 0 0 1-4-1.3Z" />
-    </svg>
-  )}
-  {icon === "x" && (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="m5 5 10.7 14H19L8.3 5H5Zm.2 14 5.2-6.1M13.6 11.1 18.7 5" />
-    </svg>
-  )}
-</a>
+<a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={shapes[icon]} /></a>

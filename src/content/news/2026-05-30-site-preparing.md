@@ -4,7 +4,7 @@ date: "2026-05-30"
 summary: "公演情報、演奏依頼、レッスンのお知らせを順次掲載します。"
 image: "/images/news/news_20260530_site.jpg"
 imageAlt: "あさゆみ公式サイトのお知らせ画像"
-published: true
+published: false
 ---
 
 あさゆみ公式サイトを準備しています。

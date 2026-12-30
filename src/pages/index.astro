@@ -1,405 +1,159 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getCollection } from "astro:content";
-import hero from "../data/homeHero.json";
-import youtube from "../data/youtube.json";
-import { getWorksData } from "../lib/contentSources";
+import Button from "../components/Button.astro";
+import KidsPhoto from "../components/KidsPhoto.astro";
+import Member from "../components/Member.astro";
+import Phrases from "../components/Phrases.astro";
+import works from "../data/works.json";
+import profile from "../data/profile.json";
+import { MEMBERSHIP, SHOP, YOUTUBE } from "../data/links";
+import { getCmsSchedule, getCmsWorks, getCmsYoutube } from "../lib/siteCms";
+import { homeNextHtml, latestVideoHtml, recentWorksHtml, songsHtml } from "../lib/render";
+import { seaWave } from "../lib/waves";
 
-const basePath = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-const url = (href: string) => `${basePath}${href.replace(/^\//, "")}`;
-const asset = (href: string) => href.startsWith("http") ? href : `${basePath}${href.replace(/^\//, "")}`;
-const worksData = await getWorksData();
-const works = worksData.activities;
-const worksSummaryItems = works.flatMap((work) => (
-  work.title === "アニメ・映画など歌入り劇伴歌唱／企業ソングのレコーディング"
-    ? ["アニメ・映画など歌入り劇伴歌唱", "企業ソングのレコーディング"]
-    : [work.title]
-));
-const latestNews = (await getCollection("news", ({ data }) => data.published))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0, 2);
-const formatDate = (date: Date) => date.toISOString().slice(0, 10);
-const slugFromId = (id: string) => id.replace(/\.md$/, "");
-const videoIdPattern = /^[0-9A-Za-z_-]{11}$/;
-const videoIdFromUrl = (href: string) => {
-  try {
-    const parsed = new URL(href);
-    if (parsed.hostname.includes("youtu.be")) return parsed.pathname.replace("/", "");
-    if (parsed.pathname.startsWith("/shorts/")) return parsed.pathname.split("/")[2] || "";
-    return parsed.searchParams.get("v") || "";
-  } catch {
-    return "";
-  }
-};
-const heroLeadLines = hero.lead.split("\n");
-const youtubeVideos = youtube.featured.map((video) => {
-  const videoId = videoIdPattern.test(video.videoId) ? video.videoId : videoIdFromUrl(video.url);
-  const embedUrl = videoIdPattern.test(videoId) ? `https://www.youtube-nocookie.com/embed/${videoId}` : "";
-  return { ...video, videoId, embedUrl };
-});
-const latestYoutubeVideo = (() => {
-  const video = youtube.latest;
-  const videoId = videoIdPattern.test(video.videoId) ? video.videoId : videoIdFromUrl(video.url);
-  const embedUrl = videoIdPattern.test(videoId) ? `https://www.youtube-nocookie.com/embed/${videoId}` : "";
-  return { ...video, videoId, embedUrl };
-})();
-const homeNewsFallback = latestNews.map((post) => ({
-  id: slugFromId(post.id),
-  slug: slugFromId(post.id),
-  date: formatDate(post.data.date),
-  title: post.data.title,
-  summary: post.data.summary,
-  imageUrl: post.data.image ? asset(post.data.image) : undefined,
-  imageAlt: post.data.imageAlt || undefined,
-}));
-const youtubeCmsFallback = {
-  featured: youtubeVideos,
-  latest: latestYoutubeVideo,
-};
+const [schedule, videos, achievements] = await Promise.all([getCmsSchedule(), getCmsYoutube(), getCmsWorks()]);
+const next = homeNextHtml(schedule);
 ---
+<BaseLayout page="home" sky="morning">
+  <section class="hero" id="home" data-sky="night">
+    <div class="stage">
+      <h1 class="mark"><span class="vh">あさゆみ</span></h1>
+      <div class="duo"><i></i><img src="/images/duo.webp" alt="ドレス姿の朝光ゆみとタキシード姿の片倉旭" width="1100" height="1467" fetchpriority="high" /></div>
+      <p class="nm y">朝光 ゆみ<small>Soprano</small></p>
+      <p class="nm a">片倉 旭<small>Baritone</small></p>
+      <canvas id="sea" aria-hidden="true"></canvas>
+      <div class="nx" data-home-next hidden={!next}>
+        <div class="nt0"><h2>次の公演</h2><Button kind="btn w s" href="/schedule/">スケジュールを見る</Button></div>
+        <ul data-cms="next" set:html={next} />
+      </div>
+    </div>
+  </section>
 
-<BaseLayout>
-  <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-content">
-        <p class="section-kicker">{hero.label}</p>
-        <h1 class="hero-title">{hero.title}</h1>
-        <p class="hero-lead">
-          {heroLeadLines.map((line) => <span>{line}</span>)}
-        </p>
-        <div class="button-row">
-          <a class="button primary" href={url(hero.primaryCta.href)}>{hero.primaryCta.label}</a>
-          <a class="button secondary" href={url(hero.secondaryCta.href)}>{hero.secondaryCta.label}</a>
+  <section class="say" data-waves data-sky="morning">
+    <i data-sun="sun"></i>
+    <div class="wrap">
+      <p class="vh">東京藝術大学卒の声楽家夫婦デュオ。クラシックからポップスまで、全国へ歌いにうかがいます。</p>
+      <div class="tate" aria-hidden="true"><span class="s">東京藝術大学卒の声楽家夫婦デュオ。</span><span>クラシックから</span><span>ポップスまで、</span><span>全国へ歌いに</span><span>うかがいます。</span></div>
+    </div>
+  </section>
+
+  <section class="song" id="voice" data-sky="sunny">
+    <i data-sun="sun"></i>
+    <div class="wrap">
+      <h2>歌声を聴く</h2>
+      <ul data-cms="songs" set:html={songsHtml(videos.featured)} />
+      <div data-cms="latest" set:html={latestVideoHtml(videos.latest)} />
+      <Button kind="btn w" href={YOUTUBE}>YouTubeを見る</Button>
+    </div>
+  </section>
+
+  <section class="work" id="works" data-sky="blue">
+    <i data-sun="sun" class="worksun"></i>
+    <div class="wrap">
+      <h2>活動実績</h2>
+      {works.activities.map((work) => (
+        <div class="of">
+          <figure><img src={work.image} alt={work.imageAlt} width="1200" height="800" loading="lazy" decoding="async" /></figure>
+          <div><h3><Phrases lines={work.titleLines} /></h3><p>{work.description}</p></div>
         </div>
-      </div>
-      <figure class="hero-portrait">
-        <img src={asset(hero.image)} alt={hero.imageAlt} onerror="this.style.display='none'" />
-      </figure>
+      ))}
+      <p class="any"><Phrases lines={["上記に該当しないお仕事でも", "お気軽にご相談ください"]} /></p>
     </div>
   </section>
 
-  <section class="section about-section">
-    <div class="section-inner split">
-      <div>
-        <p class="section-kicker">About</p>
-        <h2 class="section-title about-title">
-          <span><b>旭</b><small>（あさひ）と</small> <span class="text-keep"><b>ゆみ</b><small>で</small></span></span>
-          <span><small>「</small><b>あさゆみ</b><small>」です。</small></span>
-        </h2>
-      </div>
-      <div class="prose">
-        <p>
-          あさゆみは、東京藝術大学で学んだ声楽家夫婦によるソプラノとバリトンのデュオです。
-          クラシックからポップスまで、幅広い歌を届けています。
-          演奏会をはじめ、式典やパーティー、学校、各種施設での公演など、全国どこへでも歌いに<span class="text-keep">参ります。</span>
-        </p>
-        <div class="button-row">
-          <a class="button secondary" href={url("/profile/")}>Profile</a>
-        </div>
-      </div>
+  <section class="cr" data-ink="light">
+    <svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true" set:html={seaWave()} />
+    <div class="wrap">
+      <ul data-cms="works" set:html={recentWorksHtml(achievements)} />
+      <Button kind="btn w" href="/works/">活動を見る</Button>
     </div>
   </section>
 
-  <section class="section band">
-    <div class="section-inner">
-      <p class="section-kicker">News</p>
-      <h2 class="section-title">お知らせ</h2>
-      <div class="news-list compact-news" data-home-news data-base-path={basePath} data-fallback={JSON.stringify(homeNewsFallback)} data-cms-state="loading" aria-busy="true">
-        <div class="cms-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-line cms-skeleton-line-short"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <div class="cms-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-line cms-skeleton-line-short"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <noscript>
-          <style>.cms-js-only { display: none !important; }</style>
-          {latestNews.map((post) => (
-            <a class:list={["news-card", !post.data.image && "news-card--without-image"]} href={url(`/news/${slugFromId(post.id)}/`)}>
-              <div>
-                <time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
-                <h3>{post.data.title}</h3>
-                <p>{post.data.summary}</p>
-              </div>
-              {post.data.image && (
-                <img src={asset(post.data.image)} alt={post.data.imageAlt || post.data.title} loading="lazy" onerror="this.remove(); this.parentElement?.classList.add('news-card--without-image')" />
-              )}
-            </a>
-          ))}
-        </noscript>
-      </div>
-      <div class="button-row centered">
-        <a class="button secondary" href={url("/news/")}>お知らせを見る</a>
+  <section class="who" id="profile" data-sky="morning">
+    <div class="duoT">
+      <i data-sun="sun" class="whosun"></i>
+      <div class="wrap"><h2>プロフィール</h2><div class="t">{profile.duo.map((text) => <p>{text}</p>)}</div></div>
+    </div>
+    <div class="two"><Member id="yumi" fold /><Member id="asahi" fold /></div>
+  </section>
+
+  <section class="kids" data-waves id="kids" data-sky="kids">
+    <div class="wrap">
+      <KidsPhoto />
+      <div class="kt">
+        <h2 class="vh">こどものうた</h2>
+        <img class="lg" src="/images/kids-logo.webp" alt="あさゆみ こどものうた" width="800" height="720" loading="lazy" />
+        <p>主に2~5歳のお子様向けに、童謡を歌詞で歌ったあとにドレミで歌う、楽しみながら学べる動画を公開しています。</p>
+        <Button kind="btn soft" href="/kids/">こどものうたを見る</Button>
       </div>
     </div>
   </section>
 
-  <section class="section" data-youtube-section data-channel-url={youtube.channelUrl} data-youtube-fallback={JSON.stringify(youtubeCmsFallback)}>
-    <div class="section-inner">
-      <p class="section-kicker">YouTube</p>
-      <h2 class="section-title section-title-medium">{youtube.title}</h2>
-      <div class="youtube-latest" data-youtube-latest data-cms-state="loading" aria-busy="true">
-        <div class="cms-skeleton-card cms-youtube-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-line cms-skeleton-line-short"></span><span class="cms-skeleton-media"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span></div>
-        <noscript>
-          <style>.cms-js-only { display: none !important; }</style>
-          <p class="latest-video-label">最新動画</p>
-          <article class="youtube-card youtube-card-large">
-            {latestYoutubeVideo.embedUrl && (
-              <iframe class="youtube-embed" src={latestYoutubeVideo.embedUrl} title={latestYoutubeVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-            )}
-            <div class="youtube-card-body">
-              {latestYoutubeVideo.subtitle && <p>{latestYoutubeVideo.subtitle}</p>}
-              <h3>{latestYoutubeVideo.title}</h3>
-              <a href={latestYoutubeVideo.url} target="_blank" rel="noopener noreferrer">YouTubeで見る</a>
+  <section class="sup" id="support" data-sky="white">
+    <i data-sun="sun" class="ss"></i>
+    <div class="wrap">
+      <h2>応援する</h2>
+      <div class="g">
+        <div>
+          <h3>YouTubeメンバーシップ</h3>
+          <div class="pl">
+            <div>
+              <h4>メンバー</h4>
+              <p>あさゆみの裏側を見たり、詳しく追いかけたい方へ</p>
+              <ul><li>文章や写真</li><li>練習動画やvlogなど裏側の動画</li><li>配信アーカイブ（2週間限定で視聴可能）</li></ul>
             </div>
-          </article>
-        </noscript>
-      </div>
-      <div class="youtube-grid" data-youtube-featured data-cms-state="loading" aria-busy="true">
-        <div class="cms-skeleton-card cms-youtube-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-media"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <div class="cms-skeleton-card cms-youtube-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-media"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <div class="cms-skeleton-card cms-youtube-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-media"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <noscript>
-          <style>.cms-js-only { display: none !important; }</style>
-          {youtubeVideos.map((video) => (
-            <article class="youtube-card">
-              {video.embedUrl && (
-                <iframe class="youtube-embed" src={video.embedUrl} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-              )}
-              <div class="youtube-card-body">
-                <p>{video.subtitle}</p>
-                <h3>{video.title}</h3>
-                <a href={video.url} target="_blank" rel="noopener noreferrer">YouTubeで見る</a>
-              </div>
-            </article>
-          ))}
-        </noscript>
-      </div>
-      <div class="button-row centered">
-        <a class="button secondary" href={youtube.channelUrl} target="_blank" rel="noopener noreferrer">YouTubeを見る</a>
+            <div>
+              <h4>あさゆみ倶楽部</h4>
+              <p>遠方でコンサートに足を運ぶのが難しい方にもおすすめです。</p>
+              <ul><li>メンバーの内容全て</li><li>演奏会本番の動画</li><li>月1回開催予定のオンライン演奏会やトーク配信などにリアルタイムで参加（歌のリクエストも可能な限りお聞きします）</li><li>配信アーカイブ（期限なし）</li></ul>
+            </div>
+          </div>
+          <Button kind="btn w" href={MEMBERSHIP}>メンバーになる</Button>
+        </div>
+        <div>
+          <h3>ショップ</h3>
+          <p>音源、楽譜、グッズなどの販売情報はSTORESでご案内します。</p>
+          <a class="sm" href={SHOP} target="_blank" rel="noopener noreferrer"><img src="/images/shop-menu.webp" alt="AsaYumi Shop あさゆみの楽譜とグッズ（フライヤーポストカードファイル、あしたの歌 混声四部合唱版・二重唱（独唱）版）" width="1200" height="800" loading="lazy" decoding="async" /></a>
+          <Button kind="btn w" href={SHOP}>STORESへ移動</Button>
+        </div>
       </div>
     </div>
   </section>
 
-  <script>
-    import {
-      fetchCmsNews,
-      fetchCmsYoutube,
-      getCmsNewsCache,
-      getCmsYoutubeCache,
-      prefetchCmsTargets,
-      getYoutubeEmbedUrl,
-      getYoutubeWatchUrl,
-      type CmsNews,
-      type CmsVideo,
-      type CmsYoutube,
-    } from "../lib/siteCmsClient";
-
-    const youtubeSection = document.querySelector<HTMLElement>("[data-youtube-section]");
-    const featuredRoot = document.querySelector<HTMLElement>("[data-youtube-featured]");
-    const latestRoot = document.querySelector<HTMLElement>("[data-youtube-latest]");
-
-    const parseFallback = <T,>(value: string | undefined): T | null => {
-      if (!value) return null;
-      try {
-        return JSON.parse(value) as T;
-      } catch {
-        return null;
-      }
-    };
-
-    const emptyMessage = (message: string) => {
-      const element = document.createElement("p");
-      element.className = "cms-empty-message";
-      element.textContent = message;
-      return element;
-    };
-
-    const videoCard = (video: CmsVideo, large = false) => {
-      const article = document.createElement("article");
-      article.className = `youtube-card${large ? " youtube-card-large" : ""}`;
-      const embedUrl = getYoutubeEmbedUrl(video);
-      if (embedUrl) {
-        const iframe = document.createElement("iframe");
-        iframe.className = "youtube-embed";
-        iframe.src = embedUrl;
-        iframe.title = video.title;
-        iframe.loading = "lazy";
-        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-        iframe.allowFullscreen = true;
-        article.append(iframe);
-      }
-
-      const body = document.createElement("div");
-      body.className = "youtube-card-body";
-      if (video.subtitle) {
-        const subtitle = document.createElement("p");
-        subtitle.textContent = video.subtitle;
-        body.append(subtitle);
-      }
-      const heading = document.createElement("h3");
-      heading.textContent = video.title;
-      body.append(heading);
-      const watchUrl = getYoutubeWatchUrl(video) || youtubeSection?.dataset.channelUrl;
-      if (watchUrl) {
-        const link = document.createElement("a");
-        link.href = watchUrl;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "YouTubeで見る";
-        body.append(link);
-      }
-      article.append(body);
-      return article;
-    };
-
-    let youtubeSignature = "";
-    const renderYoutube = (data: CmsYoutube, state: "ready" | "fallback") => {
-      if (!featuredRoot || !latestRoot) return;
-      const signature = JSON.stringify(data);
-      if (signature === youtubeSignature) return;
-      youtubeSignature = signature;
-
-      featuredRoot.replaceChildren(
-        ...(data.featured.length
-          ? data.featured.map((video) => videoCard(video))
-          : [emptyMessage("現在公開中の動画はありません。")]),
-      );
-      const latestLabel = document.createElement("p");
-      latestLabel.className = "latest-video-label";
-      latestLabel.textContent = "最新動画";
-      latestRoot.replaceChildren(
-        latestLabel,
-        data.latest ? videoCard(data.latest, true) : emptyMessage("現在、最新動画はありません。"),
-      );
-      featuredRoot.setAttribute("aria-busy", "false");
-      latestRoot.setAttribute("aria-busy", "false");
-      featuredRoot.setAttribute("data-cms-state", state);
-      latestRoot.setAttribute("data-cms-state", state);
-    };
-
-    const youtubeFallback = parseFallback<CmsYoutube>(youtubeSection?.dataset.youtubeFallback);
-    const cachedYoutube = getCmsYoutubeCache();
-    if (cachedYoutube) renderYoutube(cachedYoutube.data, "ready");
-
-    const loadYoutubeFromCms = async () => {
-      const result = await fetchCmsYoutube();
-      if (result.ok) {
-        renderYoutube(result.data, "ready");
-        return;
-      }
-      if (!cachedYoutube && youtubeFallback) renderYoutube(youtubeFallback, "fallback");
-    };
-
-    const homeNewsRoot = document.querySelector<HTMLElement>("[data-home-news]");
-
-    const newsDetailUrl = (item: CmsNews, basePath: string) => {
-      const identifier = item.id || item.slug;
-      return identifier ? `${basePath}news/detail/?id=${encodeURIComponent(identifier)}` : undefined;
-    };
-
-    const newsCard = (item: CmsNews, basePath: string, headingLevel: "h2" | "h3") => {
-      const href = newsDetailUrl(item, basePath);
-      const card = document.createElement(href ? "a" : "article");
-      card.className = "news-card";
-      if (!item.imageUrl) card.classList.add("news-card--without-image");
-      if (href && card instanceof HTMLAnchorElement) card.href = href;
-      const copy = document.createElement("div");
-      const itemDate = document.createElement("time");
-      itemDate.dateTime = item.date;
-      itemDate.textContent = item.date;
-      const heading = document.createElement(headingLevel);
-      heading.textContent = item.title;
-      copy.append(itemDate, heading);
-      if (item.summary) {
-        const summary = document.createElement("p");
-        summary.textContent = item.summary;
-        copy.append(summary);
-      }
-      card.append(copy);
-      if (item.imageUrl) {
-        const image = document.createElement("img");
-        image.src = item.imageUrl;
-        image.alt = item.imageAlt || item.title;
-        image.loading = "lazy";
-        image.addEventListener("error", () => {
-          image.remove();
-          card.classList.add("news-card--without-image");
-        });
-        card.append(image);
-      }
-      return card;
-    };
-
-    let homeNewsSignature = "";
-    const renderHomeNews = (items: CmsNews[], state: "ready" | "fallback") => {
-      if (!homeNewsRoot) return;
-      const basePath = homeNewsRoot.dataset.basePath || "/";
-      const latestItems = [...items]
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .slice(0, 2);
-      const signature = JSON.stringify(latestItems);
-      if (signature === homeNewsSignature) return;
-      homeNewsSignature = signature;
-      homeNewsRoot.replaceChildren(
-        ...(latestItems.length
-          ? latestItems.map((item) => newsCard(item, basePath, "h3"))
-          : [emptyMessage("現在お知らせはありません。")]),
-      );
-      homeNewsRoot.setAttribute("aria-busy", "false");
-      homeNewsRoot.setAttribute("data-cms-state", state);
-    };
-
-    const homeNewsFallback = parseFallback<CmsNews[]>(homeNewsRoot?.dataset.fallback);
-    const cachedNews = getCmsNewsCache();
-    if (cachedNews) renderHomeNews(cachedNews.data, "ready");
-
-    const loadHomeNewsFromCms = async () => {
-      const result = await fetchCmsNews();
-      if (result.ok) {
-        renderHomeNews(result.data, "ready");
-        return;
-      }
-      if (!cachedNews && homeNewsFallback) renderHomeNews(homeNewsFallback, "fallback");
-    };
-
-    void Promise.all([loadYoutubeFromCms(), loadHomeNewsFromCms()])
-      .finally(() => prefetchCmsTargets(["works", "schedule"]));
-  </script>
-
-  <section class="section band">
-    <div class="section-inner">
-      <p class="section-kicker">WORKS</p>
-      <p class="section-kicker muted-kicker">活動内容</p>
-      <h2 class="section-title works-title">
-        <span>さまざまな場へ、</span>
-        <span>歌を届けています</span>
-      </h2>
-      <div class="works-gallery" aria-label="あさゆみの活動写真">
-        {works.slice(0, 3).map((work) => (
-          <figure class="works-photo">
-            <img src={asset(work.image)} alt={work.imageAlt} loading="lazy" onerror="this.style.display='none'" />
-            <figcaption>{work.title}</figcaption>
-          </figure>
-        ))}
-      </div>
-      <div class="works-summary">
-        <ul>
-          {worksSummaryItems.map((title) => <li>{title}</li>)}
-        </ul>
-        <p>
-          上記に該当しないお仕事でも<wbr />お気軽にご相談ください
-        </p>
-      </div>
-      <div class="button-row centered">
-        <a class="button secondary" href={url("/works/")}>活動を見る</a>
-      </div>
+  <section class="req" data-waves id="request" data-sky="noon">
+    <div class="c">
+      <i data-sun="sun"></i>
+      <h2>演奏のご依頼</h2>
+      <p><Phrases lines={["演奏会をはじめ、式典やパーティー、", "学校、各種施設での公演など、", "全国どこへでも", "歌いに参ります。"]} /></p>
+      <Button href="/request/">演奏を依頼する</Button>
     </div>
   </section>
 
-  <section class="section">
-    <div class="section-inner">
-      <p class="section-kicker">Contact</p>
-      <h2 class="section-title">お問い合わせ</h2>
-      <p class="section-lead">フォームに必要事項をご入力いただきお問い合わせください</p>
-      <div class="button-row">
-        <a class="button primary" href={url("/contact/")}>問い合わせる</a>
-      </div>
-    </div>
-  </section>
+  <script is:inline type="application/json" id="home-data" set:html={JSON.stringify({ schedule }).replace(/</g, "\\u003c")} />
 </BaseLayout>
+
+<script>
+  import { fetchCmsSchedule, fetchCmsWorks, fetchCmsYoutube, prefetchCmsTargets, type CmsSchedule } from "../lib/siteCmsClient";
+  import { homeNextHtml, latestVideoHtml, recentWorksHtml, songsHtml } from "../lib/render";
+  import { createUpdater } from "../scripts/update";
+
+  const built = JSON.parse(document.getElementById("home-data")?.textContent || "{}") as { schedule: CmsSchedule[] };
+  const update = createUpdater();
+  const showSchedule = (rows: CmsSchedule[]) => {
+    const next = homeNextHtml(rows);
+    const panel = document.querySelector<HTMLElement>("[data-home-next]");
+    if (panel) panel.hidden = !next;
+    update("next", next);
+  };
+  // 組み立てた日から日付が進んでいたら、終わった公演を外す
+  showSchedule(built.schedule);
+  void Promise.all([
+    fetchCmsSchedule().then((result) => { if (result.ok) showSchedule(result.data); }),
+    fetchCmsYoutube().then((result) => {
+      if (!result.ok) return;
+      update("songs", songsHtml(result.data.featured));
+      update("latest", latestVideoHtml(result.data.latest));
+    }),
+    fetchCmsWorks().then((result) => { if (result.ok) update("works", recentWorksHtml(result.data)); }),
+  ]).finally(() => prefetchCmsTargets(["news"]));
+</script>

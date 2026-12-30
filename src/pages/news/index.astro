@@ -1,147 +1,29 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getCollection } from "astro:content";
+import { getCmsNews } from "../../lib/siteCms";
+import { knownSlugs } from "../../lib/newsPages";
+import { newsListHtml } from "../../lib/render";
 
-const basePath = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-const url = (href: string) => `${basePath}${href.replace(/^\//, "")}`;
-const asset = (href: string) => href.startsWith("http") ? href : `${basePath}${href.replace(/^\//, "")}`;
-const posts = (await getCollection("news", ({ data }) => data.published))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const formatDate = (date: Date) => date.toISOString().slice(0, 10);
-const slugFromId = (id: string) => id.replace(/\.md$/, "");
-const newsFallback = posts.map((post) => ({
-  id: slugFromId(post.id),
-  slug: slugFromId(post.id),
-  date: formatDate(post.data.date),
-  title: post.data.title,
-  summary: post.data.summary,
-  imageUrl: post.data.image ? asset(post.data.image) : undefined,
-  imageAlt: post.data.imageAlt || undefined,
-}));
+const known = await knownSlugs();
 ---
-
-<BaseLayout title="お知らせ | あさゆみ" description="あさゆみの公演情報、演奏依頼、レッスン、YouTubeなどのお知らせ。">
-  <section class="section">
-    <div class="section-inner">
-      <p class="section-kicker">News</p>
-      <h1 class="section-title">お知らせ</h1>
-      <p class="section-lead">公演情報、演奏依頼、レッスン、YouTubeなどの最新情報を掲載します。</p>
-      <div class="news-list" data-news-list data-base-path={basePath} data-fallback={JSON.stringify(newsFallback)} data-cms-state="loading" aria-busy="true">
-        <div class="cms-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-line cms-skeleton-line-short"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <div class="cms-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-line cms-skeleton-line-short"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <div class="cms-skeleton-card cms-js-only" aria-hidden="true"><span class="cms-skeleton-line cms-skeleton-line-short"></span><span class="cms-skeleton-line cms-skeleton-line-title"></span><span class="cms-skeleton-line"></span></div>
-        <noscript>
-          <style>.cms-js-only { display: none !important; }</style>
-          {posts.map((post) => (
-            <a class:list={["news-card", !post.data.image && "news-card--without-image"]} href={url(`/news/${slugFromId(post.id)}/`)}>
-              <div>
-                <time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
-                <h2>{post.data.title}</h2>
-                <p>{post.data.summary}</p>
-              </div>
-              {post.data.image && (
-                <img src={asset(post.data.image)} alt={post.data.imageAlt || post.data.title} loading="lazy" onerror="this.remove(); this.parentElement?.classList.add('news-card--without-image')" />
-              )}
-            </a>
-          ))}
-        </noscript>
-      </div>
-      <div class="button-row">
-        <a class="button secondary" href={url("/")}>Homeへ戻る</a>
-      </div>
+<BaseLayout page="news" sky="pale" title="お知らせ | あさゆみ" description="あさゆみの公演情報、演奏依頼、レッスン、YouTubeなどのお知らせ。">
+  <section class="np" data-sky="pale">
+    <i data-sun="sun" class="nsun"></i>
+    <div class="wrap">
+      <div class="ph"><h1>お知らせ</h1><p>公演情報、演奏依頼、レッスン、YouTubeなどの最新情報を掲載します。</p></div>
+      <ul class="nl" data-cms="news" data-known={JSON.stringify(known)} set:html={newsListHtml(await getCmsNews(), known)} />
     </div>
   </section>
-
-  <script>
-    import { fetchCmsNews, getCmsNewsCache, prefetchCmsTargets, type CmsNews } from "../../lib/siteCmsClient";
-
-    const newsRoot = document.querySelector<HTMLElement>("[data-news-list]");
-
-    const parseFallback = <T,>(value: string | undefined): T | null => {
-      if (!value) return null;
-      try {
-        return JSON.parse(value) as T;
-      } catch {
-        return null;
-      }
-    };
-
-    const emptyMessage = () => {
-      const element = document.createElement("p");
-      element.className = "cms-empty-message";
-      element.textContent = "現在お知らせはありません。";
-      return element;
-    };
-
-    const detailUrl = (item: CmsNews, basePath: string) => {
-      const identifier = item.id || item.slug;
-      return identifier ? `${basePath}news/detail/?id=${encodeURIComponent(identifier)}` : undefined;
-    };
-
-    const newsCard = (item: CmsNews, basePath: string) => {
-      const href = detailUrl(item, basePath);
-      const card = document.createElement(href ? "a" : "article");
-      card.className = "news-card";
-      if (!item.imageUrl) card.classList.add("news-card--without-image");
-      if (href && card instanceof HTMLAnchorElement) card.href = href;
-
-      const copy = document.createElement("div");
-      const itemDate = document.createElement("time");
-      itemDate.dateTime = item.date;
-      itemDate.textContent = item.date;
-      const heading = document.createElement("h2");
-      heading.textContent = item.title;
-      copy.append(itemDate, heading);
-      if (item.summary) {
-        const summary = document.createElement("p");
-        summary.textContent = item.summary;
-        copy.append(summary);
-      }
-      card.append(copy);
-
-      if (item.imageUrl) {
-        const image = document.createElement("img");
-        image.src = item.imageUrl;
-        image.alt = item.imageAlt || item.title;
-        image.loading = "lazy";
-        image.addEventListener("error", () => {
-          image.remove();
-          card.classList.add("news-card--without-image");
-        });
-        card.append(image);
-      }
-      return card;
-    };
-
-    let newsSignature = "";
-    const renderNews = (items: CmsNews[], state: "ready" | "fallback") => {
-      if (!newsRoot) return;
-      const signature = JSON.stringify(items);
-      if (signature === newsSignature) return;
-      newsSignature = signature;
-      const basePath = newsRoot.dataset.basePath || "/";
-      newsRoot.replaceChildren(
-        ...(items.length
-          ? items.map((item) => newsCard(item, basePath))
-          : [emptyMessage()]),
-      );
-      newsRoot.setAttribute("aria-busy", "false");
-      newsRoot.setAttribute("data-cms-state", state);
-    };
-
-    const newsFallback = parseFallback<CmsNews[]>(newsRoot?.dataset.fallback);
-    const cachedNews = getCmsNewsCache();
-    if (cachedNews) renderNews(cachedNews.data, "ready");
-
-    const loadNewsFromCms = async () => {
-      const result = await fetchCmsNews();
-      if (result.ok) {
-        renderNews(result.data, "ready");
-        return;
-      }
-      if (!cachedNews && newsFallback) renderNews(newsFallback, "fallback");
-    };
-
-    void loadNewsFromCms().finally(() => prefetchCmsTargets(["youtube", "works", "schedule"]));
-  </script>
 </BaseLayout>
+
+<script>
+  import { fetchCmsNews, prefetchCmsTargets } from "../../lib/siteCmsClient";
+  import { newsListHtml } from "../../lib/render";
+  import { createUpdater } from "../../scripts/update";
+
+  const update = createUpdater();
+  const known = JSON.parse(document.querySelector<HTMLElement>("[data-known]")?.dataset.known || "[]") as string[];
+  void fetchCmsNews()
+    .then((result) => { if (result.ok) update("news", newsListHtml(result.data, known)); })
+    .finally(() => prefetchCmsTargets(["youtube", "works", "schedule"]));
+</script>

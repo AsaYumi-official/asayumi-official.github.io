@@ -1,0 +1,5 @@
+---
+// 折り返してよい位置で区切った文。渡した順にそのままつながる。
+const { lines } = Astro.props as { lines: string[] };
+---
+<Fragment set:html={lines.map((line) => `<span class="b">${line}</span>`).join("")} />

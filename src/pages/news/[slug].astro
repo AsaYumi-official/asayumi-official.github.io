@@ -1,46 +1,57 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getCollection, render } from "astro:content";
+import { newsPages } from "../../lib/newsPages";
+import { newsSlug } from "../../lib/newsPath";
+import { articleHtml } from "../../lib/render";
+import type { CmsNews } from "../../lib/siteCmsClient";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("news", ({ data }) => data.published);
-  return posts.map((post) => ({
-    params: { slug: post.id.replace(/\.md$/, "") },
-    props: { post },
-  }));
+  return [...(await newsPages()).entries()].map(([slug, post]) => ({ params: { slug }, props: { post } }));
 }
-
-const { post } = Astro.props;
-const { Content } = await render(post);
-const basePath = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-const url = (href: string) => `${basePath}${href.replace(/^\//, "")}`;
-const asset = (href: string) => href.startsWith("http") ? href : `${basePath}${href.replace(/^\//, "")}`;
-const formatDate = (date: Date) => date.toISOString().slice(0, 10);
-const ogImage = post.data.image || "/images/ogp.jpg";
+const { post } = Astro.props as { post: CmsNews };
 ---
-
-<BaseLayout
-  title={`${post.data.title} | あさゆみ`}
-  description={post.data.summary}
-  ogImage={ogImage}
-  ogType="article"
->
-  <article class="section news-detail">
-    <div class="section-inner narrow">
-      <p class="section-kicker">News</p>
-      <time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
-      <h1 class="section-title section-title-medium">{post.data.title}</h1>
-      <p class="section-lead">{post.data.summary}</p>
-      {post.data.image && (
-        <img class="news-detail-image" src={asset(post.data.image)} alt={post.data.imageAlt || post.data.title} loading="lazy" onerror="this.style.display='none'" />
-      )}
-      <div class="article-body">
-        <Content />
-      </div>
-      <div class="button-row">
-        <a class="button secondary" href={url("/news/")}>お知らせ一覧へ戻る</a>
-        <a class="button primary" href={url("/contact/")}>お問い合わせ</a>
-      </div>
-    </div>
+<BaseLayout page="news" sky="peach" title={`${post.title} | あさゆみ`} description={post.summary || post.title} ogImage={post.imageUrl || "/images/ogp.jpg"} ogImageAlt={post.imageUrl ? post.imageAlt || post.title : undefined} ogType="article">
+  <article class:list={["ar", !post.imageUrl && "no"]} data-sky="peach" data-slug={newsSlug(post)} data-id={post.id || post.slug || ""}>
+    <section class="wrap"><i data-sun="sun" class="asun"></i><div class="ax" data-cms="article" set:html={articleHtml(post)} /></section>
   </article>
 </BaseLayout>
+
+<script>
+  import { fetchCmsNews, type CmsNews } from "../../lib/siteCmsClient";
+  import { newsSlug } from "../../lib/newsPath";
+  import { articleHtml, missingArticleHtml } from "../../lib/render";
+  import { createUpdater } from "../../scripts/update";
+
+  const update = createUpdater();
+  const article = document.querySelector<HTMLElement>("[data-slug]");
+  const setMeta = (names: string[], value: string) => {
+    for (const name of names) document.querySelector(`meta[property="${name}"],meta[name="${name}"]`)?.setAttribute("content", value);
+  };
+  const showMeta = (item: CmsNews) => {
+    const title = `${item.title} | あさゆみ`, description = item.summary || item.title;
+    const base = document.querySelector<HTMLLinkElement>("link[rel=canonical]")?.href || location.href;
+    document.title = title;
+    setMeta(["og:title", "twitter:title"], title);
+    setMeta(["description", "og:description", "twitter:description"], description);
+    setMeta(["og:image", "og:image:secure_url", "twitter:image"], new URL(item.imageUrl || "/images/ogp.jpg?v=20260718", base).href);
+    setMeta(["og:image:alt", "twitter:image:alt"], item.imageAlt || item.title);
+  };
+  // 通信に失敗したときは、組み立てたときの記事をそのまま残す
+  void fetchCmsNews().then((result) => {
+    if (!result.ok || !article) return;
+    const { slug, id } = article.dataset;
+    const item = result.data.find((row) => newsSlug(row) === slug || (Boolean(id) && row.id === id));
+    article.classList.toggle("no", !item?.imageUrl);
+    if (item) {
+      update("article", articleHtml(item));
+      showMeta(item);
+      return;
+    }
+    update("article", missingArticleHtml());
+    document.title = "記事が見つかりません | あさゆみ";
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex";
+    document.head.append(robots);
+  });
+</script>

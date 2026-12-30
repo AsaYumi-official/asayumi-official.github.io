@@ -1,0 +1,107 @@
+---
+import siteApi from "../data/siteApi.json";
+import { AUTOCOMPLETE, CHOICES, INQUIRIES } from "../data/inquiryForms";
+---
+<section class="fm1" id="contact-form" data-sky="lemon">
+  <i data-sun="sun" class="fsun"></i>
+  <div class="wrap">
+    <h2>お問い合わせ</h2>
+    <p class="fl0">フォームに必要事項をご入力いただきお問い合わせください</p>
+    <fieldset class="kd0">
+      <legend>お問い合わせの種類<i class="on">必須</i></legend>
+      <div>
+        {INQUIRIES.map(({ id, label }, i) => <label><input type="radio" name="kind" value={id} checked={i === 0} /><span>{label}</span></label>)}
+      </div>
+    </fieldset>
+    <iframe class="hidden-submit-frame" name="contact-submit-frame" title="contact-submit-frame"></iframe>
+
+    {INQUIRIES.map((inquiry, i) => (
+      <form class="cf" action={siteApi.endpoint} method="post" target="contact-submit-frame" data-kind={inquiry.id} hidden={i > 0}>
+        <fieldset disabled={i > 0}>
+          <input type="hidden" name="category" value={inquiry.label} />
+          <input type="hidden" name="inquiryType" value={inquiry.id} />
+          <input type="hidden" name="personInCharge" value="" />
+          <input type="hidden" name="userAgent" value="" data-user-agent />
+          <div class="honeypot" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+          {inquiry.intro && <p class="oi">{inquiry.intro}</p>}
+          <div class="fg0">
+            {inquiry.fields.map((field) => {
+              const id = `${inquiry.id}-${field.name}`;
+              const common = { id, name: field.name, required: field.required };
+              return (
+                <div class:list={["fi", field.type === "textarea" && "wide"]}>
+                  <label for={id}>{field.label}<i class:list={[field.required && "on"]}>{field.required ? "必須" : "任意"}</i></label>
+                  {field.type === "select" ? (
+                    <select {...common}><option value="">選択してください</option>{CHOICES.map((choice) => <option value={choice}>{choice}</option>)}</select>
+                  ) : field.type === "textarea" ? (
+                    <textarea {...common} rows="6" placeholder={field.example}></textarea>
+                  ) : (
+                    <input {...common} type={field.type || "text"} autocomplete={AUTOCOMPLETE[field.name]} placeholder={field.example} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {inquiry.confirm && (
+            <div class="ak">
+              <p>{inquiry.confirm.text}</p>
+              <label><input type="checkbox" name={inquiry.confirm.name} value="確認しました" required /><span>確認しました<i class="on">必須</i></span></label>
+            </div>
+          )}
+          <p class="pv">いただいた個人情報は、お問い合わせへの回答とご連絡のためにのみ使用します。</p>
+          <button class="btn" type="submit">送信する</button>
+          <p class="ms" role="status"></p>
+        </fieldset>
+      </form>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { submitInquiry, INQUIRY_SENT, INQUIRY_NOT_CONFIRMED } from "../lib/submitInquiry";
+  import { refreshScene } from "../scripts/layoutEvent";
+
+  const kinds = [...document.querySelectorAll<HTMLInputElement>("[name=kind]")];
+  const forms = [...document.querySelectorAll<HTMLFormElement>("form[data-kind]")];
+  const fieldOf = (form: HTMLFormElement, name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | null;
+  // 種類を変えても、どの種類にもある項目に書いた内容は引き継ぐ
+  const SHARED = ["name", "organization", "email", "message"];
+
+  document.querySelectorAll<HTMLInputElement>("[data-user-agent]").forEach((input) => { input.value = navigator.userAgent; });
+
+  const select = (kind: string) => {
+    const before = forms.find((form) => !form.hidden), after = forms.find((form) => form.dataset.kind === kind);
+    if (!after) return;
+    if (before && before !== after) {
+      for (const name of SHARED) {
+        const from = fieldOf(before, name), to = fieldOf(after, name);
+        if (from && to) to.value = from.value;
+      }
+    }
+    for (const form of forms) {
+      form.hidden = form !== after;
+      const fields = form.querySelector("fieldset");
+      if (fields) fields.disabled = form !== after;
+    }
+    refreshScene();
+  };
+  kinds.forEach((input) => input.addEventListener("change", () => select(input.value)));
+  // 前に戻ってきたとき、ブラウザが覚えている選択に合わせる
+  addEventListener("pageshow", () => {
+    const kind = kinds.find((input) => input.checked)?.value;
+    if (kind) select(kind);
+  });
+
+  // JavaScriptが動かない環境では、formの action / target でそのまま送信される。
+  forms.forEach((form) => form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = form.querySelector<HTMLElement>(".ms"), button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (!status || !button || button.disabled) return;
+    button.disabled = true;
+    status.textContent = "送信中です。";
+    const sent = await submitInquiry(form.action, new FormData(form));
+    if (sent) form.reset();
+    status.textContent = sent ? INQUIRY_SENT : INQUIRY_NOT_CONFIRMED;
+    button.disabled = false;
+  }));
+</script>

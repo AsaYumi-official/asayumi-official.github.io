@@ -4,30 +4,48 @@
       "title": "コンサート／リサイタル企画・出演",
       "category": "コンサート",
       "description": "ホール公演、サロンコンサート、リサイタルなど、声楽を軸にした演奏をお届けします。",
-      "image": "/images/works_01.jpg",
-      "imageAlt": "コンサート出演の活動写真"
+      "image": "/images/stage-concert.webp",
+      "imageAlt": "舞台で花束を持って並ぶ二人と共演者",
+      "titleLines": [
+        "コンサート／",
+        "リサイタル",
+        "企画・出演"
+      ]
     },
     {
       "title": "学校・幼稚園・公共施設での公演",
       "category": "学校・公共施設",
       "description": "子どもから大人まで楽しめる音楽鑑賞会を、対象年齢や会場に合わせて構成します。",
-      "image": "/images/works_02.jpg",
-      "imageAlt": "学校や公共施設での公演の活動写真"
+      "image": "/images/stage-school.webp",
+      "imageAlt": "うたのコンサートの舞台で歌う二人",
+      "titleLines": [
+        "学校・幼稚園・",
+        "公共施設での公演"
+      ]
     },
     {
       "title": "企業イベント・式典演奏",
       "category": "イベント・式典",
       "description": "式典、パーティー、記念行事など、場の雰囲気に合わせた演奏プログラムを提案します。",
-      "image": "/images/works_03.jpg",
-      "imageAlt": "企業イベントや式典演奏の活動写真"
+      "image": "/images/stage-ceremony.webp",
+      "imageAlt": "式典の会場でピアノとともに歌う二人",
+      "titleLines": [
+        "企業イベント・",
+        "式典演奏"
+      ]
     },
     {
       "title": "アニメ・映画など歌入り劇伴歌唱／企業ソングのレコーディング",
       "category": "レコーディング",
       "description": "作品世界に合わせた歌唱、コーラス、劇伴レコーディングのご相談にも対応します。",
-      "image": "/images/works_03.jpg",
-      "imageAlt": "レコーディング活動のイメージ写真",
-      "highlight": false
+      "image": "/images/recording-mic.webp",
+      "imageAlt": "録音スタジオのマイク",
+      "titleLines": [
+        "アニメ・映画など",
+        "歌入り劇伴歌唱／",
+        "企業ソングの",
+        "レコーディング"
+      ]
     }
   ],
   "achievements": [
@@ -37,7 +55,7 @@
       "category": "イベント・式典",
       "location": "東京都",
       "description": "野外ステージにて演奏。",
-      "image": "/images/works_01.jpg"
+      "image": "/images/stage-concert.webp"
     },
     {
       "date": "2025-08-01",
@@ -45,7 +63,7 @@
       "category": "コンサート",
       "location": "千葉県",
       "description": "公民館での声楽デュオコンサート。",
-      "image": "/images/works_02.jpg"
+      "image": "/images/stage-school.webp"
     },
     {
       "date": "2025-07-01",
@@ -53,7 +71,7 @@
       "category": "学校・公共施設",
       "location": "宮崎県",
       "description": "こども園での音楽鑑賞会。",
-      "image": "/images/works_03.jpg"
+      "image": "/images/stage-ceremony.webp"
     },
     {
       "date": "2025-05-12",

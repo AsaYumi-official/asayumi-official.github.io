@@ -1,63 +1,32 @@
 ---
-import snsLinks from "../data/sns.json";
-import SocialLink from "./SocialLink.astro";
-
-const navItems = [
-  { label: "Home", href: "/" },
-  { label: "Profile", href: "/profile/" },
-  { label: "Works", href: "/works/" },
-  { label: "Schedule", href: "/schedule/" },
-  { label: "Contact", href: "/contact/" },
-  { label: "Shop↗", href: "https://asayumishop.stores.jp/", external: true },
+import { SHOP } from "../data/links";
+const { page = "" } = Astro.props;
+const items = [
+  { label: "スケジュール", href: "/schedule/", page: "schedule" },
+  { label: "お知らせ", href: "/news/", page: "news" },
+  { label: "歌声を聴く", href: "/#voice" },
+  { label: "プロフィール", href: "/profile/", page: "profile" },
+  { label: "活動実績", href: "/works/", page: "works" },
+  { label: "こどものうた", href: "/kids/", page: "kids" },
+  { label: "ショップ", href: SHOP },
+  { label: "演奏のご依頼", href: "/request/#contact-form", page: "request" },
 ];
-
-const url = (href: string) => `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${href.replace(/^\//, "")}`;
-const linkHref = (href: string) => href.startsWith("http") ? href : url(href);
 ---
-
-<header class="site-header">
-  <a class="brand" href={url("/")}>
-    <span class="brand-mark-image">
-      <img src={url("/images/brand-mark-on-white.svg")} alt="" aria-hidden="true" onerror="this.closest('.brand-mark-image').classList.add('is-fallback'); this.style.display='none'" />
-      <span>A</span>
-    </span>
-    <span class="brand-wordmark">
-      <img src={url("/images/logo-wordmark.svg")} alt="あさゆみ ロゴ" onerror="this.closest('.brand-wordmark').classList.add('is-fallback'); this.style.display='none'" />
-      <span>
-        <strong>あさゆみ</strong>
-        <small>Asayumi Official</small>
-      </span>
-    </span>
-  </a>
-  <nav class="desktop-nav" aria-label="Primary navigation">
-    {navItems.map((item) => (
-      <a href={linkHref(item.href)} target={item.external ? "_blank" : undefined} rel={item.external ? "noopener noreferrer" : undefined}>
-        {item.label}
-      </a>
-    ))}
-    <div class="nav-socials" aria-label="SNS links">
-      {snsLinks.map((link) => (
-        <SocialLink {...link} />
-      ))}
-    </div>
-  </nav>
-  <details class="mobile-nav">
-    <summary aria-label="メニューを開く">
-      <span></span>
-      <span></span>
-      <span></span>
-    </summary>
-    <div class="mobile-nav-panel">
-      {navItems.map((item) => (
-        <a href={linkHref(item.href)} target={item.external ? "_blank" : undefined} rel={item.external ? "noopener noreferrer" : undefined}>
-          {item.label}
-        </a>
-      ))}
-      <div class="nav-socials mobile-socials" aria-label="SNS links">
-        {snsLinks.map((link) => (
-          <SocialLink {...link} />
-        ))}
-      </div>
-    </div>
-  </details>
+<header class:list={["top", page === "home" ? "lt atop" : "sub", page === "request" && "rq"]} id="top">
+  <a class="logo" href="/" aria-label="あさゆみ"></a>
+  <a class="lk" href="/schedule/">スケジュール</a>
+  <a class="lk" href="/#voice">歌声を聴く</a>
+  <a class="ask" href="/request/">演奏のご依頼</a>
+  <button class="mb" id="mb" type="button" aria-expanded="false" aria-controls="menu" aria-label="メニュー"><i></i><i></i></button>
 </header>
+<div class="shade" id="shade"></div>
+<nav class="menu" id="menu" aria-label="メニュー">
+  {items.map((item) => (
+    <a
+      href={item.href}
+      aria-current={item.page && item.page === page ? "page" : undefined}
+      target={item.href.startsWith("http") ? "_blank" : undefined}
+      rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}
+    >{item.label}</a>
+  ))}
+</nav>

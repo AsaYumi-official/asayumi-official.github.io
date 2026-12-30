@@ -2,6 +2,7 @@
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import siteApi from "../data/siteApi.json";
+import { SKY, type SkyName } from "../data/sky";
 import "../styles/global.css";
 
 const DEFAULT_OG_IMAGE = "/images/ogp.jpg";
@@ -16,7 +17,14 @@ const {
   ogImageHeight,
   ogImageType,
   ogType = "website",
+  // 今のページ（メニューの印に使う）と、最初に見える空の色
+  page = "",
+  sky = "morning" as SkyName,
+  // 丸い書体を使うか（こどものうたのページだけ）
+  roundFont = false,
 } = Astro.props;
+const home = page === "home";
+const colors = SKY[sky as SkyName];
 
 const basePath = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const url = (href: string) => `${basePath}${href.replace(/^\//, "")}`;
@@ -33,10 +41,15 @@ const cmsOrigin = new URL(siteApi.endpoint).origin;
 ---
 
 <!doctype html>
-<html lang="ja">
+<html lang="ja" style={`--sky-0:${colors[0]};--sky-1:${colors[1]};--sky-2:${colors[2]}`}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" />
+    {roundFont && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&display=swap" />}
+    {home && <link rel="preload" as="image" href="/images/duo.webp" type="image/webp" fetchpriority="high" />}
     <link rel="preconnect" href={cmsOrigin} crossorigin />
     <link rel="dns-prefetch" href={cmsOrigin} />
     <title>{title}</title>
@@ -61,13 +74,41 @@ const cmsOrigin = new URL(siteApi.endpoint).origin;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    <meta name="theme-color" content="#f8f3ea" />
+    <meta name="theme-color" content="#07244c" />
+    <noscript><style>.duo img{opacity:1!important}.mb{display:none!important}.menu{position:relative!important;visibility:visible!important;clip-path:none!important;display:flex!important;flex-wrap:wrap;gap:0 20px!important;padding:78px 20px 14px!important}.menu a{font-size:17px!important}</style></noscript>
+    <script is:inline define:vars={{ home }}>
+      // 前のページの空の色を引き継ぐ。ホームの夜明けは、開いたとき・読み込み直したときに見せ、サイト内のほかのページから戻ったときは省く。
+      (function (root) {
+        try {
+          var saved = JSON.parse(sessionStorage.getItem("asayumi:sun") || "null");
+          var entry = performance.getEntriesByType("navigation")[0];
+          var type = entry ? entry.type : "navigate", reload = type === "reload";
+          var inside = type === "back_forward" || document.referrer.indexOf(location.origin + "/") === 0;
+          if (home && !reload && inside && sessionStorage.getItem("asayumi:dawn")) root.classList.add("day");
+          if (!saved || reload || Date.now() - saved.at > 15000) return;
+          saved.css.forEach(function (color, i) { root.style.setProperty("--sky-" + i, color); });
+          root.classList.add("hop");
+          setTimeout(function () { if (!root.classList.contains("go")) root.classList.remove("hop"); }, 2000);
+        } catch (error) {}
+      })(document.documentElement);
+    </script>
   </head>
-  <body>
-    <Header />
+  <body data-page={page}>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="wave" aria-hidden="true"></canvas>
+    <Header page={page} />
     <main>
       <slot />
     </main>
     <Footer />
   </body>
 </html>
+
+<script>
+  import { startScene } from "../scripts/scene";
+  import { installMobilePhraseWrap } from "../lib/mobilePhraseWrap";
+  import { installCmsImageErrors } from "../lib/cmsImageErrors";
+  startScene();
+  installMobilePhraseWrap();
+  installCmsImageErrors();
+</script>

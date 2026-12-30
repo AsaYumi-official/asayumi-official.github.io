@@ -1,18 +1,15 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-
-const shopUrl = "https://asayumishop.stores.jp/";
+import Button from "../components/Button.astro";
+import { SHOP } from "../data/links";
 ---
-
-<BaseLayout title="Shop | あさゆみ" description="あさゆみのショップはSTORESでご覧いただけます。">
-  <section class="section">
-    <div class="section-inner narrow">
-      <p class="section-kicker">Shop</p>
-      <h1 class="section-title section-title-medium">Shop</h1>
-      <p class="section-lead">音源、楽譜、グッズなどの販売情報はSTORESでご案内します。</p>
-      <div class="button-row">
-        <a class="button primary" href={shopUrl} target="_blank" rel="noopener noreferrer">STORESへ移動</a>
-      </div>
+<BaseLayout page="shop" sky="noon" title="Shop | あさゆみ" description="あさゆみのショップはSTORESでご覧いただけます。">
+  <section class="req rq1" data-waves data-sky="noon">
+    <div class="c">
+      <i data-sun="sun"></i>
+      <h1>ショップ</h1>
+      <p><span class="b">音源、楽譜、グッズなどの</span><span class="b">販売情報はSTORESで</span><span class="b">ご案内します。</span></p>
+      <Button href={SHOP}>STORESへ移動</Button>
     </div>
   </section>
 </BaseLayout>

@@ -1,0 +1,8 @@
+---
+// ボタンとリンク。サイトの外へは新しいタブで開く。
+// kind … btn（紺。依頼など） / btn w（白。別のページや一覧へ移る） / btn w s（白の小さいもの）
+import Arrow from "./Arrow.astro";
+const { href, kind = "btn" } = Astro.props;
+const external = href.startsWith("http");
+---
+<a class={kind} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}><slot /> <Arrow /></a>

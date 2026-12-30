@@ -1,22 +1,30 @@
 ---
-import snsLinks from "../data/sns.json";
 import SocialLink from "./SocialLink.astro";
-
-const url = (href: string) => `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${href.replace(/^\//, "")}`;
+import { INSTAGRAM, KIDS_INSTAGRAM, KIDS_YOUTUBE, TIKTOK, X, YOUTUBE } from "../data/links";
 ---
-
-<footer class="site-footer">
-  <div>
-    <a class="footer-brand" href={url("/")}>
-      <img src={url("/images/logo-wordmark.svg")} alt="あさゆみ ロゴ" onerror="this.closest('.footer-brand').classList.add('is-fallback'); this.style.display='none'" />
-      <span>あさゆみ</span>
-    </a>
-    <p>東京藝術大学卒の声楽家夫婦デュオ</p>
+<footer data-ink="light">
+  <canvas id="fs" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="fm" role="img" aria-label="あさゆみ"></div>
+    <div class="fg">
+      <p>東京藝術大学卒の声楽家夫婦デュオ</p>
+      <div>
+        <b>あさゆみ</b>
+        <div class="sn">
+          <SocialLink icon="youtube" href={YOUTUBE} label="あさゆみ YouTube" />
+          <SocialLink icon="instagram" href={INSTAGRAM} label="あさゆみ Instagram" />
+          <SocialLink icon="tiktok" href={TIKTOK} label="あさゆみ TikTok" />
+          <SocialLink icon="x" href={X} label="あさゆみ X" />
+        </div>
+      </div>
+      <div>
+        <b>あさゆみ こどものうた</b>
+        <div class="sn">
+          <SocialLink icon="youtube" href={KIDS_YOUTUBE} label="こどものうた YouTube" />
+          <SocialLink icon="instagram" href={KIDS_INSTAGRAM} label="こどものうた Instagram" />
+        </div>
+      </div>
+    </div>
+    <p class="cp">© 2026 Asayumi. All rights reserved.</p>
   </div>
-  <div class="footer-links" aria-label="SNS links">
-    {snsLinks.map((link) => (
-      <SocialLink {...link} />
-    ))}
-  </div>
-  <p class="copyright">© {new Date().getFullYear()} Asayumi. All rights reserved.</p>
 </footer>

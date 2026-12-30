@@ -47,6 +47,11 @@ export type CmsSchedule = {
   location?: string;
   url?: string;
   description?: string;
+  dateText?: string;
+  venue?: string;
+  ticket?: string;
+  imageUrl?: string;
+  detail?: string;
 };
 
 export type CmsFetchResult<T> =
@@ -61,10 +66,9 @@ export type CmsCacheEntry<T> = {
 
 const videoIdPattern = /^[0-9A-Za-z_-]{11}$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-const timePattern = /^\d{1,2}:\d{2}$/;
-const CMS_CACHE_SCHEMA_VERSION = 1;
+const CMS_CACHE_SCHEMA_VERSION = 3;
 const CMS_CACHE_PREFIX = "asayumi:cms-cache";
-const CMS_SESSION_FETCHED_TARGETS_KEY = `${CMS_CACHE_PREFIX}:session-fetched-targets`;
+const CMS_SESSION_FETCHED_TARGETS_KEY = `${CMS_CACHE_PREFIX}:v${CMS_CACHE_SCHEMA_VERSION}:session-fetched-targets`;
 const CMS_CACHE_FRESH_AGE_MS = 5 * 60 * 1000;
 const CMS_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const inFlightRequests = new Map<CmsTarget, Promise<CmsFetchResult<unknown>>>();
@@ -107,11 +111,6 @@ const isPublished = (item: CmsRecord) => {
 const date = (value: unknown) => {
   const normalized = text(value);
   return datePattern.test(normalized) ? normalized : "";
-};
-
-const time = (value: unknown) => {
-  const normalized = text(value);
-  return timePattern.test(normalized) ? normalized : undefined;
 };
 
 const videoIdFromUrl = (url: string | undefined) => {
@@ -186,6 +185,8 @@ const normalizeWorkItem = (value: unknown): CmsWork | null => {
   };
 };
 
+const cellText = (value: unknown) => typeof value === "string" && value.trim() ? value : undefined;
+
 const normalizeScheduleItem = (value: unknown): CmsSchedule | null => {
   if (!isRecord(value) || !isPublished(value)) return null;
   const itemDate = date(value.date);
@@ -195,13 +196,18 @@ const normalizeScheduleItem = (value: unknown): CmsSchedule | null => {
   return {
     id: optionalText(value.id),
     date: itemDate,
-    time: time(value.time),
+    time: cellText(value.time),
     title,
     type: text(value.type) || "performance",
     label: optionalText(value.label),
-    location: optionalText(value.location),
+    location: cellText(value.location),
     url: safeUrl(value.url),
-    description: optionalText(value.description),
+    description: cellText(value.description),
+    dateText: cellText(value.dateText),
+    venue: cellText(value.venue),
+    ticket: cellText(value.ticket),
+    imageUrl: safeUrl(value.imageUrl),
+    detail: cellText(value.detail),
   };
 };
 
@@ -211,7 +217,7 @@ const extractList = (value: unknown, target: "news" | "works" | "schedule") => {
   return undefined;
 };
 
-const normalizeNews = (value: unknown) => {
+export const normalizeNews = (value: unknown) => {
   const items = extractList(value, "news");
   if (!items) return null;
   return items
@@ -220,7 +226,7 @@ const normalizeNews = (value: unknown) => {
     .sort((a, b) => b.date.localeCompare(a.date));
 };
 
-const normalizeWorks = (value: unknown) => {
+export const normalizeWorks = (value: unknown) => {
   const items = extractList(value, "works");
   if (!items) return null;
   return items
@@ -229,7 +235,7 @@ const normalizeWorks = (value: unknown) => {
     .sort((a, b) => b.date.localeCompare(a.date));
 };
 
-const normalizeSchedule = (value: unknown) => {
+export const normalizeSchedule = (value: unknown) => {
   const items = extractList(value, "schedule");
   if (!items) return null;
   return items
@@ -238,7 +244,7 @@ const normalizeSchedule = (value: unknown) => {
     .sort((a, b) => `${a.date}T${a.time || "00:00"}`.localeCompare(`${b.date}T${b.time || "00:00"}`));
 };
 
-const normalizeYoutube = (value: unknown): CmsYoutube | null => {
+export const normalizeYoutube = (value: unknown): CmsYoutube | null => {
   const payload = isRecord(value) && isRecord(value.youtube) ? value.youtube : value;
   if (!isRecord(payload) || !Array.isArray(payload.featured)) return null;
   const latest = normalizeVideo(payload.latest);

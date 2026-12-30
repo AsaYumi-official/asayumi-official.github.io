@@ -1,276 +1,151 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getScheduleData } from "../lib/contentSources";
+import Button from "../components/Button.astro";
+import { INSTAGRAM, KIDS_YOUTUBE, TIKTOK, YOUTUBE } from "../data/links";
+import { getCmsSchedule } from "../lib/siteCms";
+import { scheduleHtml, streamsHtml } from "../lib/render";
 
-const schedule = await getScheduleData();
+const rows = await getCmsSchedule();
+const week = [..."日月火水木金土"];
 ---
-
-<BaseLayout title="Schedule | あさゆみ" description="あさゆみの出演予定、YouTube投稿予定、SNS投稿予定をカレンダーで確認できます。">
-  <section class="section">
-    <div class="section-inner">
-      <p class="section-kicker">Schedule</p>
-      <h1 class="section-title">予定カレンダー</h1>
-      <p class="section-lead">出演予定、動画投稿、SNS投稿などを月ごとに確認できます。</p>
-
-      <div class="calendar-shell" data-schedule-fallback={JSON.stringify(schedule)} data-cms-state="loading" aria-busy="true">
-        <div class="calendar-loading cms-js-only" data-calendar-loading aria-live="polite">
-          <span class="cms-skeleton-line cms-skeleton-line-heading"></span>
-          <p>予定を読み込んでいます</p>
-          <span class="cms-skeleton-line cms-skeleton-line-title"></span>
+<BaseLayout page="schedule" sky="early" title="スケジュール | あさゆみ" description="あさゆみの出演予定、YouTube投稿予定、SNS投稿予定をカレンダーで確認できます。">
+  <section class="sp" data-sky="early">
+    <div class="wrap">
+      <div class="ph sh">
+        <h1>スケジュール</h1>
+        <div class="tabs" role="tablist" aria-label="スケジュール">
+          <button type="button" role="tab" id="performance-tab" aria-controls="performance" aria-selected="true">公演</button>
+          <button type="button" role="tab" id="video-tab" aria-controls="video-schedule" aria-selected="false" tabindex="-1">動画・配信</button>
         </div>
-        <div data-calendar-content hidden>
-          <div class="calendar-header">
-            <button type="button" class="calendar-nav" data-prev aria-label="前の月">＜</button>
-            <h2 data-calendar-title></h2>
-            <button type="button" class="calendar-nav" data-next aria-label="次の月">＞</button>
+      </div>
+      <div class="sl">
+        <div class="ls">
+          <div id="performance" role="tabpanel" aria-labelledby="performance-tab">
+            <div data-cms="events" set:html={scheduleHtml(rows)} />
+            <div class="en"><Button kind="btn w" href="/works/">活動実績を見る</Button></div>
           </div>
-          <div class="calendar-grid" data-calendar-grid></div>
-          <div class="monthly-events">
-            <h3>当月の予定</h3>
-            <div data-event-list></div>
+          <div id="video-schedule" role="tabpanel" aria-labelledby="video-tab" hidden>
+            <article class="ev vd">
+              <div class="dy av"><i data-sun="sun"></i><img src="/images/icon-main.webp" alt="" width="560" height="560" /></div>
+              <div class="hd"><h2>あさゆみ</h2></div>
+              <div class="bd v2">
+                <div>
+                  <h3>YouTube</h3>
+                  <ol class="wk" aria-hidden="true">{week.map((day) => <li class:list={["火木土日".includes(day) && "on"]}>{day}</li>)}</ol>
+                  <p>毎週火木土日18時頃、動画やShorts動画を投稿中</p>
+                  <Button kind="btn w" href={YOUTUBE}>YouTubeを見る</Button>
+                </div>
+                <div>
+                  <h3>Instagram・TikTok</h3>
+                  <ol class="wk n" aria-hidden="true">{week.map((day) => <li class:list={["月水金".includes(day) && "on"]}>{day}</li>)}</ol>
+                  <p>毎週月水金に投稿中</p>
+                  <div class="v3"><Button kind="btn w" href={INSTAGRAM}>Instagramを見る</Button><Button kind="btn w" href={TIKTOK}>TikTokを見る</Button></div>
+                </div>
+              </div>
+            </article>
+            <article class="ev vd">
+              <div class="dy av k"><img src="/images/icon-kids.webp" alt="" width="560" height="560" /></div>
+              <div class="hd"><h2>あさゆみ <span class="b">こどものうた</span></h2></div>
+              <div class="bd">
+                <ol class="wk k" aria-hidden="true">{week.map((day) => <li class:list={[day === "金" && "on"]}>{day}</li>)}</ol>
+                <p>毎週金曜16時ごろ</p>
+                <Button kind="btn w" href={KIDS_YOUTUBE}>YouTubeを見る</Button>
+              </div>
+            </article>
+            <div data-cms="streams" set:html={streamsHtml(rows)} />
           </div>
         </div>
-        <noscript>
-          <style>.calendar-loading { display: none !important; }</style>
-          <div class="monthly-events">
-            <h3>予定</h3>
-            {schedule.map((event) => (
-              <article class="monthly-event-card">
-                <span>{event.date} {event.time || ""} / {event.title}</span>
-                <strong>{event.title}</strong>
-                <small>{event.location || ""}</small>
-                <p>{event.description || ""}</p>
-              </article>
-            ))}
-          </div>
-        </noscript>
+        <aside class="cal" id="calendar" aria-label="カレンダー"></aside>
       </div>
     </div>
   </section>
-
-  <script>
-    import { fetchCmsSchedule, getCmsScheduleCache, prefetchCmsTargets, safeUrl, type CmsSchedule } from "../lib/siteCmsClient";
-
-    type ScheduleEvent = {
-      date: string;
-      time?: string;
-      title: string;
-      type: string;
-      label?: string;
-      location?: string;
-      url?: string;
-      description?: string;
-    };
-
-    const shell = document.querySelector<HTMLElement>(".calendar-shell");
-    const calendarContent = document.querySelector<HTMLElement>("[data-calendar-content]");
-    const calendarLoading = document.querySelector<HTMLElement>("[data-calendar-loading]");
-    const title = document.querySelector<HTMLElement>("[data-calendar-title]");
-    const grid = document.querySelector<HTMLElement>("[data-calendar-grid]");
-    const list = document.querySelector<HTMLElement>("[data-event-list]");
-    const prev = document.querySelector<HTMLButtonElement>("[data-prev]");
-    const next = document.querySelector<HTMLButtonElement>("[data-next]");
-    const sortEvents = (items: CmsSchedule[]) => [...items].sort((a, b) =>
-      `${a.date}T${a.time || "00:00"}`.localeCompare(`${b.date}T${b.time || "00:00"}`),
-    );
-    let events: CmsSchedule[] = [];
-    const parseFallback = <T,>(value: string | undefined): T | null => {
-      if (!value) return null;
-      try {
-        return JSON.parse(value) as T;
-      } catch {
-        return null;
-      }
-    };
-    const socialIcon = (icon: "youtube" | "instagram" | "tiktok" | "x", label: string) => {
-      const icons = {
-        youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5c.2-1 1-1.8 2-2C8 5.2 12 5.2 12 5.2s4 0 5.5.3c1 .2 1.8 1 2 2 .3 1.6.3 4.5.3 4.5s0 2.9-.3 4.5c-.2 1-1 1.8-2 2-1.5.3-5.5.3-5.5.3s-4 0-5.5-.3c-1-.2-1.8-1-2-2-.3-1.6-.3-4.5-.3-4.5s0-2.9.3-4.5Z"/><path d="m10.2 9.5 4.5 2.5-4.5 2.5v-5Z"/></svg>',
-        instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><circle cx="12" cy="12" r="3.2"/><circle cx="16.3" cy="7.8" r=".7"/></svg>',
-        tiktok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5v9.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 5c.6 2.4 2.1 4 4.5 4.6"/></svg>',
-        x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
-      };
-      const element = document.createElement("span");
-      element.className = "calendar-event-icon";
-      element.title = label;
-      element.innerHTML = icons[icon];
-      return element;
-    };
-    const eventIcons = (event: ScheduleEvent) => {
-      const text = `${event.type} ${event.label} ${event.title} ${event.location || ""} ${event.description || ""} ${event.url || ""}`.toLowerCase();
-      const icons: HTMLElement[] = [];
-      if (event.type === "youtube" || text.includes("youtube")) icons.push(socialIcon("youtube", "YouTube"));
-      if (text.includes("instagram")) icons.push(socialIcon("instagram", "Instagram"));
-      if (text.includes("tiktok")) icons.push(socialIcon("tiktok", "TikTok"));
-      if (text.includes("x ")) icons.push(socialIcon("x", "X"));
-      return icons;
-    };
-    const appendCalendarEvent = (root: HTMLElement, event: ScheduleEvent) => {
-      const icons = eventIcons(event);
-      if (icons.length) {
-        const iconContainer = document.createElement("span");
-        iconContainer.className = "calendar-event-icons";
-        iconContainer.setAttribute("aria-hidden", "true");
-        iconContainer.append(...icons);
-        root.append(iconContainer);
-      }
-      const eventText = document.createElement("span");
-      eventText.className = "calendar-event-text";
-      eventText.textContent = event.title;
-      root.append(eventText);
-    };
-    let cursor = new Date();
-    cursor.setDate(1);
-
-    const formatMonth = (date: Date) => `${date.getFullYear()}年 ${date.getMonth() + 1}月`;
-    const pad = (value: number) => String(value).padStart(2, "0");
-    const dateKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-    const eventParts = (value: string) => {
-      const [eventYear, eventMonth, eventDay] = value.split("-").map(Number);
-      return { eventYear, eventMonth: eventMonth - 1, eventDay };
-    };
-    const formatEventDateTime = (event: ScheduleEvent) => {
-      const [, eventMonth, eventDay] = event.date.split("-").map(Number);
-      return `${eventMonth}月${eventDay}日 ${event.time || ""}`.trim();
-    };
-    const formatEventDescription = (description = "") => {
-      if (description === "最新動画を投稿予定。" || description === "最新動画を公開予定。") return "最新動画を投稿予定";
-      return description;
-    };
-    const isYoutubeShort = (event: ScheduleEvent) =>
-      [event.title, event.label]
-        .filter((value): value is string => Boolean(value))
-        .some((value) => value.toLocaleLowerCase().includes("ショート") || value.toLocaleLowerCase().includes("short"));
-    const showInMonthlyList = (event: ScheduleEvent) => {
-      const type = event.type.toLocaleLowerCase();
-      return type === "performance" || (type === "youtube" && !isYoutubeShort(event));
-    };
-
-    function renderCalendar() {
-      if (!title || !grid || !list || !calendarContent) return;
-      calendarLoading?.remove();
-      calendarContent.hidden = false;
-      shell?.setAttribute("aria-busy", "false");
-      const year = cursor.getFullYear();
-      const month = cursor.getMonth();
-      const firstDay = new Date(year, month, 1);
-      const lastDay = new Date(year, month + 1, 0);
-      const monthEvents = events.filter((event) => {
-        const parts = eventParts(event.date);
-        return parts.eventYear === year && parts.eventMonth === month;
-      });
-      const monthlyListEvents = monthEvents.filter(showInMonthlyList);
-
-      title.textContent = formatMonth(cursor);
-      grid.replaceChildren();
-      ["日", "月", "火", "水", "木", "金", "土"].forEach((day) => {
-        const cell = document.createElement("div");
-        cell.className = "calendar-weekday";
-        cell.textContent = day;
-        grid.append(cell);
-      });
-
-      for (let i = 0; i < firstDay.getDay(); i += 1) {
-        const blank = document.createElement("div");
-        blank.className = "calendar-day is-empty";
-        grid.append(blank);
-      }
-
-      for (let day = 1; day <= lastDay.getDate(); day += 1) {
-        const current = new Date(year, month, day);
-        const key = dateKey(current);
-        const dayEvents = monthEvents.filter((event) => event.date === key);
-        const cell = document.createElement("div");
-        cell.className = "calendar-day";
-        const dayNumber = document.createElement("strong");
-        dayNumber.textContent = String(day);
-        cell.append(dayNumber);
-        dayEvents.forEach((event) => {
-          const eventUrl = safeUrl(event.url);
-          const item = eventUrl ? document.createElement("a") : document.createElement("span");
-          item.className = `calendar-event ${event.type}`;
-          item.setAttribute("aria-label", event.title);
-          item.setAttribute("title", event.title);
-          if (eventUrl && item instanceof HTMLAnchorElement) {
-            item.href = eventUrl;
-            item.setAttribute("target", "_blank");
-            item.setAttribute("rel", "noopener noreferrer");
-          }
-          appendCalendarEvent(item, event);
-          cell.append(item);
-        });
-        grid.append(cell);
-      }
-
-      list.replaceChildren();
-      if (!monthlyListEvents.length) {
-        const empty = document.createElement("p");
-        empty.textContent = "この月の予定はまだありません。";
-        list.append(empty);
-      }
-      monthlyListEvents.forEach((event) => {
-        const eventUrl = safeUrl(event.url);
-        const wrapper = eventUrl ? document.createElement("a") : document.createElement("article");
-        wrapper.className = "monthly-event-card";
-        if (eventUrl && wrapper instanceof HTMLAnchorElement) {
-          wrapper.href = eventUrl;
-          wrapper.setAttribute("target", "_blank");
-          wrapper.setAttribute("rel", "noopener noreferrer");
-        }
-        const dateAndTitle = document.createElement("span");
-        dateAndTitle.textContent = `${formatEventDateTime(event)} / ${event.title}`;
-        const heading = document.createElement("strong");
-        heading.textContent = event.title;
-        const location = document.createElement("small");
-        location.textContent = event.location || "";
-        const description = document.createElement("p");
-        description.textContent = formatEventDescription(event.description);
-        wrapper.append(dateAndTitle, heading, location, description);
-        list.append(wrapper);
-      });
-    }
-
-    prev?.addEventListener("click", () => {
-      cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1);
-      renderCalendar();
-    });
-    next?.addEventListener("click", () => {
-      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
-      renderCalendar();
-    });
-    let scheduleSignature = "";
-    const renderSchedule = (items: CmsSchedule[], state: "ready" | "fallback") => {
-      const signature = JSON.stringify(items);
-      if (signature === scheduleSignature) return;
-      scheduleSignature = signature;
-      events = sortEvents(items);
-      shell?.setAttribute("data-cms-state", state);
-      renderCalendar();
-    };
-
-    const scheduleFallback = parseFallback<CmsSchedule[]>(shell?.dataset.scheduleFallback);
-    const cachedSchedule = getCmsScheduleCache();
-    if (cachedSchedule) renderSchedule(cachedSchedule.data, "ready");
-
-    const showCalendarError = () => {
-      calendarLoading?.replaceChildren();
-      const message = document.createElement("p");
-      message.className = "cms-empty-message";
-      message.textContent = "予定を読み込めませんでした。";
-      calendarLoading?.append(message);
-      shell?.setAttribute("data-cms-state", "error");
-      shell?.setAttribute("aria-busy", "false");
-    };
-
-    const loadScheduleFromCms = async () => {
-      const result = await fetchCmsSchedule();
-      if (result.ok) {
-        renderSchedule(result.data, "ready");
-        return;
-      }
-      if (!cachedSchedule && scheduleFallback) renderSchedule(scheduleFallback, "fallback");
-      else if (!cachedSchedule) showCalendarError();
-    };
-
-    void loadScheduleFromCms().finally(() => prefetchCmsTargets(["youtube", "news", "works"]));
-  </script>
+  <script is:inline type="application/json" id="schedule-data" set:html={JSON.stringify(rows).replace(/</g, "\\u003c")} />
 </BaseLayout>
+
+<script>
+  import { fetchCmsSchedule, prefetchCmsTargets, type CmsSchedule } from "../lib/siteCmsClient";
+  import { jstToday } from "../lib/programSchedule";
+  import { eventDays, scheduleHtml, streamsHtml } from "../lib/render";
+  import { createUpdater } from "../scripts/update";
+  import { refreshScene } from "../scripts/layoutEvent";
+
+  const update = createUpdater();
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+  const calendar = document.getElementById("calendar");
+  const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+  const thisMonth = monthNumber(jstToday());
+  // 動画・配信の曜日ごとの印（日〜土）。d-main=YouTube、d-sns=Instagram・TikTok、d-kids=こどものうた
+  const weekMarks = ["d-main", "d-sns", "d-main", "d-sns", "d-main", "d-kids d-sns", "d-main"];
+  let days: Record<string, string> = {};
+  let month: number | null = null;
+
+  const drawCalendar = () => {
+    if (!calendar) return;
+    const shown = month ?? thisMonth, year = Math.floor(shown / 12), index = shown % 12;
+    const video = document.getElementById("video-tab")?.getAttribute("aria-selected") === "true";
+    const first = new Date(Date.UTC(year, index, 1)).getUTCDay(), last = new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
+    let html = `<div class="ch"><button type="button" data-step="-1" aria-label="前の月"${shown <= thisMonth ? " disabled" : ""}>←</button><b>${year}年${index + 1}月</b><button type="button" data-step="1" aria-label="次の月">→</button></div><div class="cg">${[..."日月火水木金土"].map((day) => `<span class="w">${day}</span>`).join("")}`;
+    for (let day = 1; day <= last; day++) {
+      const id = days[`${year}-${String(index + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`];
+      const start = day === 1 ? ` style="grid-column:${first + 1}"` : "";
+      html += !video && id
+        ? `<a href="#${id}"${start} aria-label="${index + 1}月${day}日の公演">${day}</a>`
+        : `<span${start}${video ? ` class="${weekMarks[(first + day - 1) % 7]}"` : ""}>${day}</span>`;
+    }
+    html += `</div><p class="lg0">${video ? '<span><i class="d-main"></i>あさゆみ YouTube</span><span><i class="d-sns"></i>あさゆみ Instagram・TikTok</span><span><i class="d-kids"></i>あさゆみ こどものうた</span>' : "<span><i></i>公演</span>"}</p>`;
+    calendar.innerHTML = html;
+  };
+  calendar?.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>("button");
+    if (!button) return;
+    month = (month ?? thisMonth) + Number(button.dataset.step);
+    drawCalendar();
+    calendar.querySelector<HTMLButtonElement>(`[data-step="${button.dataset.step}"]`)?.focus();
+  });
+
+  const select = (tab: HTMLButtonElement) => {
+    if (tab.getAttribute("aria-selected") === "true") return;
+    for (const item of tabs) {
+      const on = item === tab, panel = document.getElementById(item.getAttribute("aria-controls") || "");
+      item.setAttribute("aria-selected", String(on));
+      item.tabIndex = on ? 0 : -1;
+      if (panel) panel.hidden = !on;
+    }
+    drawCalendar();
+    refreshScene(true);
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const other = tabs[(i + 1) % tabs.length];
+      select(other);
+      other.focus();
+    });
+  });
+
+  // 「次の公演」から公演の位置（#ev-…）へ来たとき。画像や最新の内容が入ると位置がずれるので、読む人が触るまで（長くて8秒）は合わせ直す
+  const list = document.querySelector('[data-cms="events"]');
+  const visit = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  let aiming = location.hash.startsWith("#ev-") && visit?.type === "navigate";
+  const aim = () => {
+    if (aiming && document.getElementById(location.hash.slice(1))) location.replace(location.hash);
+  };
+  const stop = () => { aiming = false; };
+  for (const name of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(name, stop, { once: true, passive: true });
+  setTimeout(stop, 8000);
+  if (list) new ResizeObserver(aim).observe(list);
+
+  const show = (rows: CmsSchedule[]) => {
+    days = eventDays(rows);
+    const nextDay = Object.keys(days).sort()[0];
+    month ??= nextDay ? Math.max(thisMonth, monthNumber(nextDay)) : null;
+    if (update("events", scheduleHtml(rows))) aim();
+    update("streams", streamsHtml(rows));
+    drawCalendar();
+  };
+  show(JSON.parse(document.getElementById("schedule-data")?.textContent || "[]"));
+  void fetchCmsSchedule()
+    .then((result) => { if (result.ok) show(result.data); })
+    .finally(() => prefetchCmsTargets(["youtube", "works", "news"]));
+</script>

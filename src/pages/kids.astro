@@ -1,0 +1,95 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
+import KidsPhoto from "../components/KidsPhoto.astro";
+import Phrases from "../components/Phrases.astro";
+import works from "../data/works.json";
+import { KIDS_INSTAGRAM, KIDS_YOUTUBE } from "../data/links";
+import { kidsStaff } from "../lib/waves";
+
+const school = works.activities[1];
+// 文字・色・横と縦の位置（%）
+const la = [["ら", "#ffb1a7", 16, 66], ["ら", "#fcdc43", 39, 40], ["ら", "#a9c6ea", 62, 60], ["♪", "#f0b2fe", 85, 30]] as const;
+// 文字・色・横と縦の位置（%）・音の高さ（Hz）
+const doremi = [["ド", "#f0b2fe", 12, 84, 261.63], ["レ", "#ffb1a7", 31, 70, 293.66], ["ミ", "#fcdc43", 50, 50, 329.63], ["ファ", "#a9c6ea", 69, 38, 349.23], ["ソ", "#f0b2fe", 88, 28, 392]] as const;
+const staff = { class: "sf5", viewBox: "0 0 600 170", preserveAspectRatio: "none", "aria-hidden": "true" as const };
+---
+<BaseLayout page="kids" sky="kids" roundFont title="こどものうた | あさゆみ" description="主に2~5歳のお子様向けに、童謡を歌詞で歌ったあとにドレミで歌う、楽しみながら学べる動画を公開しています。">
+  <div class="kg">
+    <section class="kids" data-sky="kids">
+      <h1 class="vh">こどものうた</h1>
+      <div class="wrap">
+        <KidsPhoto lazy={false} />
+        <div class="kt">
+          <img class="lg" src="/images/kids-logo.webp" alt="あさゆみ こどものうた" width="800" height="720" />
+          <p>「こどものうた｜童謡｜キッズソング」を声楽家夫婦「あさゆみ」がお届け。</p>
+          <p>主に2~5歳のお子様向けに、童謡を歌詞で歌ったあとにドレミで歌う、楽しみながら学べる動画を公開しています。</p>
+          <div class="bt"><Button href={KIDS_YOUTUBE}>YouTubeで見る</Button><Button kind="btn w" href="/request/">演奏を依頼する</Button></div>
+        </div>
+      </div>
+    </section>
+    <section class="kd" data-sky="kidsYellow">
+      <i data-sun="kids" class="ksun"></i>
+      <div class="wrap">
+        <h2><Phrases lines={["歌詞でうたって", "ドレミでうたう"]} /></h2>
+        <div class="ks">
+          <div>
+            <div class="st" aria-hidden="true">
+              <svg {...staff} set:html={kidsStaff("#f7b9b0")} />
+              {la.map(([text, color, x, y], i) => <span style={`--c:${color};--x:${x}%;--y:${y}%;--d:${i * -0.5}s`}>{text}</span>)}
+            </div>
+            <h3><b>1</b>歌詞でうたう</h3>
+          </div>
+          <div>
+            <div class="st" data-doremi>
+              <svg {...staff} set:html={kidsStaff("#a9c6ea")} />
+              {doremi.map(([text, color, x, y, pitch]) => <button type="button" style={`--c:${color};--x:${x}%;--y:${y}%`} data-pitch={pitch}>{text}</button>)}
+            </div>
+            <h3><b class="second">2</b>ドレミでうたう</h3>
+          </div>
+        </div>
+        <p class="kw">こどものうた 毎週金曜16時ごろ</p>
+      </div>
+    </section>
+    <section class="kc" data-sky="kidsPink">
+      <div class="wrap">
+        <div class="kcp"><i data-sun="kids"></i><figure class="rv"><img src={school.image} alt={school.imageAlt} width="1500" height="1125" loading="lazy" /></figure></div>
+        <div>
+          <h2><Phrases lines={school.titleLines} /></h2>
+          <p>{school.description}</p>
+          <div class="bt"><Button href="/request/">演奏を依頼する</Button></div>
+        </div>
+      </div>
+      <div class="wrap ky"><Button href={KIDS_YOUTUBE}>YouTube</Button><Button kind="btn w" href={KIDS_INSTAGRAM}>Instagram</Button></div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  // ドレミを押すと、その高さの音が鳴る
+  let audio: AudioContext | undefined;
+  const play = (pitch: number) => {
+    audio ??= new AudioContext();
+    void audio.resume();
+    const now = audio.currentTime, out = audio.createGain();
+    out.gain.setValueAtTime(0, now);
+    out.gain.linearRampToValueAtTime(0.24, now + 0.03);
+    out.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+    out.connect(audio.destination);
+    for (const [ratio, volume] of [[1, 1], [2, 0.25]]) {
+      const tone = audio.createOscillator(), level = audio.createGain();
+      tone.type = "triangle";
+      tone.frequency.value = pitch * ratio;
+      level.gain.value = volume;
+      tone.connect(level).connect(out);
+      tone.start(now);
+      tone.stop(now + 1.2);
+    }
+  };
+  document.querySelectorAll<HTMLButtonElement>("[data-doremi] button").forEach((button) => button.addEventListener("click", () => {
+    try { play(Number(button.dataset.pitch)); } catch { /* 音が出せない環境では、動きだけにする */ }
+    button.classList.remove("hit");
+    void button.offsetWidth;
+    button.classList.add("hit");
+  }));
+</script>

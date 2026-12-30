@@ -1,0 +1,24 @@
+---
+// ふたりのプロフィール。fold を付けると、本文を折りたたむ（ホーム用）。
+import profile from "../data/profile.json";
+import { edgeWave, NEXT_PHASE } from "../lib/waves";
+const { id, fold = false } = Astro.props;
+const member = profile.members.find((item) => item.id === id)!;
+const asahi = id === "asahi";
+const Name = fold ? "h3" : "h2";
+---
+<article class:list={["one", asahi ? "a" : "y"]} data-ink={asahi ? "split" : undefined}>
+  <div class="fig">
+    <span class="nk" aria-hidden="true">{member.name.replace(" ", "")}</span>
+    <img src={member.image} alt={member.imageAlt} loading="lazy" width="900" height="1200" />
+  </div>
+  <div class="tx">
+    <svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true" set:html={asahi ? edgeWave("#0b2f59", "#8fd6cb", NEXT_PHASE) : edgeWave("#fff1e4", "#e79ab5")} />
+    <small>{member.voice}</small>
+    <Name class="nm1">{member.name}</Name>
+    <small>{member.kana}　{member.roman}</small>
+    {fold
+      ? <details><summary>プロフィールを見る</summary>{member.body.map((text) => <p>{text}</p>)}</details>
+      : <div class="pb">{member.body.map((text) => <p>{text}</p>)}</div>}
+  </div>
+</article>

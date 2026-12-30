@@ -1,0 +1,34 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "./Button.astro";
+import InquiryForm from "./InquiryForm.astro";
+import Phrases from "./Phrases.astro";
+import faq from "../data/faq.json";
+import works from "../data/works.json";
+const ceremony = works.activities[2];
+---
+<BaseLayout page="request" sky="noon" title="演奏のご依頼 | あさゆみ" description="演奏会をはじめ、式典やパーティー、学校、各種施設での公演など、全国どこへでも歌いに参ります。">
+  <section class="req rq1" data-waves data-sky="noon">
+    <div class="c">
+      <i data-sun="sun"></i>
+      <h1>演奏のご依頼</h1>
+      <p><Phrases lines={["演奏会をはじめ、式典やパーティー、", "学校、各種施設での公演など、", "全国どこへでも", "歌いに参ります。"]} /></p>
+      <Button href="#contact-form">問い合わせる</Button>
+    </div>
+  </section>
+  <section class="ri" data-sky="peach">
+    <div class="wrap">
+      <figure class="rv"><img src={ceremony.image} alt={ceremony.imageAlt} width="1500" height="1125" /></figure>
+      <div class="i3">
+        {works.activities.slice(0, 3).map((work) => <div><h2><Phrases lines={work.titleLines} /></h2><p>{work.description}</p></div>)}
+      </div>
+    </div>
+  </section>
+  <section class="fq" data-sky="white">
+    <div class="wrap">
+      <h2>よくある質問</h2>
+      <dl>{faq.map((item) => <div><dt>{item.question}</dt><dd>{item.answer}</dd></div>)}</dl>
+    </div>
+  </section>
+  <InquiryForm />
+</BaseLayout>
