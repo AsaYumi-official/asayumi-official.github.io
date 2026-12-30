@@ -33,7 +33,7 @@ const { post } = Astro.props as { post: CmsNews };
     document.title = title;
     setMeta(["og:title", "twitter:title"], title);
     setMeta(["description", "og:description", "twitter:description"], description);
-    setMeta(["og:image", "og:image:secure_url", "twitter:image"], new URL(item.imageUrl || "/images/ogp.jpg?v=20260718", base).href);
+    setMeta(["og:image", "og:image:secure_url", "twitter:image"], new URL(item.imageUrl || "/images/ogp.jpg?v=20261230", base).href);
     setMeta(["og:image:alt", "twitter:image:alt"], item.imageAlt || item.title);
   };
   // 通信に失敗したときは、組み立てたときの記事をそのまま残す
